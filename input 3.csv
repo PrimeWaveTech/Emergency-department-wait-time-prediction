@@ -1,0 +1,14 @@
+field,data_type,unit_or_values,definition,availability,role,notes
+encounter_id,string,ED-00001,Unique synthetic encounter identifier,Arrival,Identifier only,Not a predictor.
+arrival_timestamp,datetime,2026-01-01 00:00:00,Synthetic arrival time in local hospital clock; no timezone conversion required,Arrival,Partitioning only,Sort chronologically; do not use raw timestamp as a predictor.
+cohort,category,train / validation / test,Preassigned chronological cohort (60/20/20),Study design,Partitioning only,Do not use as a predictor.
+arrival_hour,integer,0–23,Hour of arrival,Arrival,Predictor,Calendar feature.
+is_weekend,integer,0 or 1,Whether arrival occurs on Saturday or Sunday,Arrival,Predictor,Calendar feature.
+queue_length,integer,patients,Patients already waiting at encounter arrival,Arrival,Predictor,Nonnegative.
+physicians_on_duty,integer,physicians,Physicians on duty at arrival,Arrival,Predictor,Positive count.
+nurses_on_duty,integer,nurses,Nurses on duty at arrival,Arrival,Predictor,Positive count.
+bed_occupancy_rate,decimal,0–1,Fraction of department beds occupied at arrival,Arrival,Predictor,"Fraction, not percent."
+recent_arrivals,integer,patients,Patient arrivals in the preceding hour,Arrival,Predictor,Nonnegative.
+observed_duration_minutes,integer,positive multiple of 10 minutes,Time from arrival to first assessment if observed; otherwise elapsed time until administrative extract closed,After arrival,Outcome / follow-up,For assessment_observed=0 the final waiting time is unknown; it exceeds this duration. Do not treat as a completed waiting time.
+assessment_observed,integer,0 or 1,1 = first assessment recorded by end of follow-up; 0 = still waiting at administrative cutoff,After arrival,Event indicator,"0 is right censoring, not patient abandonment or a missing predictor."
+administrative_cutoff_minutes,nullable integer,positive multiple of 10; blank outside training,Elapsed minutes from arrival to the assigned administrative reporting cutoff in the historical training extract,Study design / after arrival,Follow-up metadata,"Synthetic staggered reporting windows, assigned independently of the actual wait. Blank in complete-follow-up validation/test; never a predictor. Assessment at the cutoff counts as observed."

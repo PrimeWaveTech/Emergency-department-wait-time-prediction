@@ -1,0 +1,34 @@
+EMERGENCY DEPARTMENT WAIT-TIME PREDICTION
+Client model requirements | Synthetic operational research case
+
+1. Intended use
+Estimate time to first assessment at arrival for simulated department capacity planning. Not a clinical triage, staffing authorization or treatment tool. All data are synthetic; there are no actual patient or hospital records.
+
+2. Input contract and follow-up
+Use input 2.csv and input 3.csv. Encounter IDs are unique. Times are discretized to positive 10-minute endpoints. The historical training extract retains a single snapshot per encounter, with staggered administrative follow-up windows assigned independently of the actual waiting time. For a recorded event, observed_duration_minutes is the observed wait; for an unresolved encounter it is the elapsed follow-up and the actual wait exceeds it. Assessment at a cutoff is counted as observed. No records represent abandonment or competing events. Validation and test encounters have complete follow-up; a blank administrative cutoff there is intentional. Never use outcome, follow-up metadata, identifiers or cohort as prediction features.
+
+3. Chronological separation
+Use the existing cohort assignments: earliest 3,600 training encounters (60%), next 1,200 validation encounters (20%), latest 1,200 test encounters (20%). Keep encounter-level partitions intact before creating time intervals. The baseline has a historical complete-case diagnostic holdout within training only; it is not the final validation cohort. Use validation only for comparing/selecting models; do not evaluate test outcomes until the choice is locked. No tuning after test evaluation.
+
+4. Prediction specification
+Horizon: 120 minutes; interval width: 10 minutes; prolonged wait: strictly greater than 60 minutes. Estimate the expected waiting time restricted to 120 minutes and the probability of waiting longer than 60 minutes. For evaluation, the restricted target is min(observed complete wait,120); the probability target is 1 if the complete wait exceeds 60, otherwise 0. For discrete-time models, event labels must describe assessment within the interval ending at the recorded assessment time. Retain only observed intervals, capped at 120 minutes. An event after 120 minutes does not occur within the prediction horizon. Never invent assessment events or follow-up beyond the known observation duration. Prediction-time interval grids are allowed because they represent hypothetical prediction horizons, not observed training labels.
+
+5. Required comparison
+A: Existing complete-case linear regression (diagnostic point-prediction baseline; probability metric not applicable unless a probability model is explicitly implemented). Refit on all historical completed records for a fair validation comparison.
+B: Discrete-time survival model using completed historical encounters only.
+C: Discrete-time survival model using completed and administratively censored historical encounters, retaining valid event-free intervals.
+Use identical classifier configuration, arrival predictors and time representation for B and C. Any preprocessing must be fit using the training cohort only. Compare on the same complete validation cohort.
+
+6. Acceptance criteria (proposed experimental limits, not hospital standards)
+Restricted wait MAE <= 20 minutes.
+90th percentile absolute prediction error <= 40 minutes.
+Prolonged-wait Brier score <= 0.20.
+Report RMSE, R-squared and signed mean prediction error as supplementary metrics. Negative signed error (prediction minus actual) indicates underprediction. Report Brier score only for models producing valid prolonged-wait probabilities; do not invent a score for the point-only baseline. For survival models, check finite probabilities in [0,1], nonincreasing survival, and restricted expected waits in [0,120]. Verify no training intervals beyond recorded follow-up and no fabricated event labels.
+Select the eligible survival model with the lowest unrounded validation Brier score (tie: lower validation MAE, then simpler complete-case candidate B). Evaluate only the locked selected model on the independent test cohort. If no model passes validation, label the result not accepted; a best-effort diagnostic test may be reported only after locking that choice. If test fails any limit, record failure; do not retune on test.
+
+7. Deliverables
+final output 1.ipynb: executable completed notebook with diagnosis, encounter-to-interval transformation, competing models, survival reconstruction, validation comparison, final independent evaluation, visualizations and decision rationale.
+final output 2.csv: measured model comparison and selected-model test results, including split, model, MAE, RMSE, R-squared, P90 absolute error, mean signed error, Brier score where applicable, and acceptance status. No separate PDF report.
+
+8. Provenance
+All four starting files are AI-generated before recording for this simulated case. The starting notebook is intentionally incomplete. The substantive reconstruction, model comparison, prediction logic, final selection and evaluation are to be implemented during the recording. No external source data or confidential information are included.
